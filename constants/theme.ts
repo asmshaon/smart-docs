@@ -1,30 +1,72 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * Airbnb-inspired theme for Smart Docs
+ * Primary color: #FF385C (Airbnb's signature red/pink)
  */
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+// Airbnb brand colors
+const airbnbPrimary = '#FF385C'; // Airbnb's signature red/pink
+const airbnbRose = '#FF385C';
+const airbnbPink = '#FF6A8A';
+const airbnbDark = '#222222';
+const airbnbGray = '#717171';
+const airbnbLightGray = '#DDDDDD';
 
 export const Colors = {
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    text: '#222222',
+    textSecondary: '#717171',
+    background: '#FFFFFF',
+    card: '#F7F7F7',
+    border: '#DDDDDD',
+    tint: airbnbPrimary,
+    primary: airbnbPrimary,
+    icon: '#717171',
+    tabIconDefault: '#B0B0B0',
+    tabIconSelected: airbnbPrimary,
+    // Airbnb-specific colors
+    rose: airbnbRose,
+    pink: airbnbPink,
+    success: '#00A699',
+    warning: '#FFB400',
+    error: '#FF385C',
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    text: '#FFFFFF',
+    textSecondary: '#B0B0B0',
+    background: '#1A1A1A',
+    card: '#2A2A2A',
+    border: '#333333',
+    tint: airbnbPrimary,
+    primary: airbnbPrimary,
+    icon: '#B0B0B0',
+    tabIconDefault: '#717171',
+    tabIconSelected: airbnbPrimary,
+    // Airbnb-specific colors
+    rose: airbnbRose,
+    pink: airbnbPink,
+    success: '#00A699',
+    warning: '#FFB400',
+    error: '#FF385C',
   },
+};
+
+// Export app theme for direct use
+export const AppTheme = {
+  colors: {
+    primary: '#FF385C',
+    rose: '#FF385C',
+    pink: '#FF6A8A',
+    dark: '#222222',
+    gray: '#717171',
+    lightGray: '#DDDDDD',
+    success: '#00A699',
+    warning: '#FFB400',
+    background: '#FFFFFF',
+    card: '#F7F7F7',
+  },
+  // Future: Add spacing, fontSize, borderRadius, etc.
 };
 
 export const Fonts = Platform.select({
