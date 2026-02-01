@@ -4,6 +4,7 @@
 
 export * from './document';
 export * from './auth';
+export * from './pin';
 
 export interface AppError {
   code: string;

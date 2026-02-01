@@ -6,7 +6,6 @@ import { ThemedView } from "@/components/themed-view";
 import { DOCUMENT_CATEGORIES } from "@/constants/config";
 import { AppTheme } from "@/constants/theme";
 import { documentService } from "@/lib/services";
-import { useAuthStore } from "@/store/auth-store";
 import type { Document } from "@/types/document";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -27,7 +26,6 @@ import {
 
 export function DocumentsScreen() {
   const router = useRouter();
-  const { user, signOut } = useAuthStore();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [filteredDocuments, setFilteredDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,8 +34,6 @@ export function DocumentsScreen() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const fetchDocuments = async () => {
-    if (!user) return;
-
     const { data, error } = await documentService.getDocuments();
 
     if (error) {
@@ -78,7 +74,7 @@ export function DocumentsScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchDocuments();
-    }, [user]),
+    }, []),
   );
 
   const onRefresh = () => {
@@ -108,19 +104,6 @@ export function DocumentsScreen() {
     );
   };
 
-  const handleSignOut = async () => {
-    Alert.alert("Sign Out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Sign Out",
-        onPress: async () => {
-          await signOut();
-          router.replace("/login");
-        },
-      },
-    ]);
-  };
-
   const getCategoryIcon = (categoryName?: string) => {
     const category = DOCUMENT_CATEGORIES.find((c) => c.name === categoryName);
     return category?.icon ?? "📄";
@@ -140,9 +123,12 @@ export function DocumentsScreen() {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.headerTitle}>My Documents</Text>
-          <TouchableOpacity onPress={handleSignOut} style={styles.iconButton}>
+          <TouchableOpacity
+            onPress={() => router.push('/settings' as any)}
+            style={styles.iconButton}
+          >
             <Ionicons
-              name="log-out-outline"
+              name="settings-outline"
               size={24}
               color={AppTheme.colors.gray}
             />
@@ -294,10 +280,6 @@ const styles = StyleSheet.create({
   },
   iconButton: {
     padding: 8,
-  },
-  signOutText: {
-    color: AppTheme.colors.gray,
-    fontSize: 14,
   },
   searchInput: {
     backgroundColor: "#f5f5f5",

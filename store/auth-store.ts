@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { supabase } from '@/lib/supabase';
 import { Platform } from 'react-native';
 import type { AuthState } from '@/types/auth';
+import { usePinStore } from '@/store/pin-store';
 
 // Helper to get OAuth redirect URL dynamically
 const getOAuthRedirectUrl = async () => {
@@ -124,5 +125,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   signOut: async () => {
     await supabase.auth.signOut();
     set({ user: null, session: null });
+    // Reset PIN verification when signing out
+    usePinStore.getState().resetVerification();
   },
 }));

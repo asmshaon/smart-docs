@@ -42,8 +42,8 @@ export function UploadScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.8,
+      aspect: [3, 4],
+      quality: 0.9,
     });
 
     if (!result.canceled && result.assets[0]) {
@@ -55,7 +55,7 @@ export function UploadScreen() {
   const takePicture = async () => {
     if (cameraRef.current) {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.8,
+        quality: 0.9,
       });
       setFileUri(photo.uri);
       setFileType("image");
@@ -103,10 +103,8 @@ export function UploadScreen() {
       }
     } else {
       if (Platform.OS === "web") {
-        // Web: Redirect directly (Alert.alert with buttons doesn't work well)
         router.replace("/documents");
       } else {
-        // Mobile: Show success alert then redirect
         Alert.alert("Success", "Document uploaded successfully", [
           {
             text: "OK",
@@ -301,11 +299,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   changeButton: {
-    padding: 8,
+    padding: 12,
   },
   changeButtonText: {
     color: AppTheme.colors.primary,
-    fontSize: 14,
+    fontSize: 16,
+    fontWeight: "600",
   },
   form: {
     width: "100%",
