@@ -7,6 +7,7 @@ import { DOCUMENT_CATEGORIES } from "@/constants/config";
 import { AppTheme } from "@/constants/theme";
 import { documentService } from "@/lib/services";
 import { CameraView, useCameraPermissions } from "expo-camera";
+import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -32,6 +33,7 @@ export function UploadScreen() {
   const [category, setCategory] = useState("");
   const [fileUri, setFileUri] = useState<string | null>(null);
   const [fileType, setFileType] = useState<"image" | "pdf">("image");
+  const [fileSize, setFileSize] = useState<number | null>(null);
   const [uploadMethod, setUploadMethod] = useState<UploadMethod>("none");
   const [loading, setLoading] = useState(false);
   const [facing, setFacing] = useState<"back" | "front">("back");
@@ -49,6 +51,44 @@ export function UploadScreen() {
     if (!result.canceled && result.assets[0]) {
       setFileUri(result.assets[0].uri);
       setFileType("image");
+      setFileSize(null);
+    }
+  };
+
+  const pickDocument = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: "application/pdf",
+        copyToCacheDirectory: true,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const file = result.assets[0];
+
+        // Validate file size (10MB limit)
+        const maxSize = 10 * 1024 * 1024; // 10MB
+        if (file.size && file.size > maxSize) {
+          if (Platform.OS === "web") {
+            alert(`File too large. Maximum size is 10MB. Your file is ${(file.size / 1024 / 1024).toFixed(2)}MB`);
+          } else {
+            Alert.alert(
+              "File Too Large",
+              `Maximum file size is 10MB. Your file is ${(file.size / 1024 / 1024).toFixed(2)}MB`
+            );
+          }
+          return;
+        }
+
+        setFileUri(file.uri);
+        setFileType("pdf");
+        setFileSize(file.size || null);
+      }
+    } catch (error) {
+      if (Platform.OS === "web") {
+        alert("Failed to pick document");
+      } else {
+        Alert.alert("Error", "Failed to pick document");
+      }
     }
   };
 
@@ -176,7 +216,9 @@ export function UploadScreen() {
               style={styles.uploadOption}
               onPress={() => setUploadMethod("camera")}
             >
-              <Text style={styles.uploadOptionIcon}>📷</Text>
+              <View style={styles.uploadOptionIconContainer}>
+                <Text style={styles.uploadOptionIcon}>📷</Text>
+              </View>
               <Text style={styles.uploadOptionText}>Take Photo</Text>
             </TouchableOpacity>
 
@@ -184,18 +226,48 @@ export function UploadScreen() {
               style={styles.uploadOption}
               onPress={pickFromGallery}
             >
-              <Text style={styles.uploadOptionIcon}>🖼️</Text>
+              <View style={styles.uploadOptionIconContainer}>
+                <Text style={styles.uploadOptionIcon}>🖼️</Text>
+              </View>
               <Text style={styles.uploadOptionText}>From Gallery</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.uploadOption}
+              onPress={pickDocument}
+            >
+              <View style={styles.uploadOptionIconContainer}>
+                <Text style={styles.uploadOptionIcon}>📄</Text>
+              </View>
+              <Text style={styles.uploadOptionText}>Documents</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.previewContainer}>
-            <Image source={{ uri: fileUri }} style={styles.preview} />
+            {fileType === "pdf" ? (
+              <View style={styles.pdfPreview}>
+                <Text style={styles.pdfIcon}>📄</Text>
+                <Text style={styles.pdfName}>PDF Document</Text>
+                {fileSize && (
+                  <Text style={styles.pdfSize}>
+                    {(fileSize / 1024 / 1024).toFixed(2)} MB
+                  </Text>
+                )}
+              </View>
+            ) : (
+              <Image source={{ uri: fileUri }} style={styles.preview} />
+            )}
             <TouchableOpacity
               style={styles.changeButton}
-              onPress={() => setFileUri(null)}
+              onPress={() => {
+                setFileUri(null);
+                setFileType("image");
+                setFileSize(null);
+              }}
             >
-              <Text style={styles.changeButtonText}>Change Photo</Text>
+              <Text style={styles.changeButtonText}>
+                {fileType === "pdf" ? "Change Document" : "Change Photo"}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -270,23 +342,37 @@ const styles = StyleSheet.create({
   },
   uploadOptions: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    marginBottom: 20,
+    justifyContent: "space-between",
+    marginBottom: 24,
+    gap: 12,
   },
   uploadOption: {
+    flex: 1,
     alignItems: "center",
-    padding: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 12,
     backgroundColor: "#f5f5f5",
-    borderRadius: 12,
-    width: "45%",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+  },
+  uploadOptionIconContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "transparent",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
   },
   uploadOptionIcon: {
-    fontSize: 40,
-    marginBottom: 8,
+    fontSize: 28,
   },
   uploadOptionText: {
-    fontSize: 14,
+    fontSize: 13,
     color: "#333",
+    fontWeight: "500",
+    textAlign: "center",
   },
   previewContainer: {
     marginBottom: 20,
@@ -305,6 +391,32 @@ const styles = StyleSheet.create({
     color: AppTheme.colors.primary,
     fontSize: 16,
     fontWeight: "600",
+  },
+  pdfPreview: {
+    width: "100%",
+    height: 300,
+    borderRadius: 12,
+    marginBottom: 12,
+    backgroundColor: "#f5f5f5",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: "#ddd",
+    borderStyle: "dashed",
+  },
+  pdfIcon: {
+    fontSize: 80,
+    marginBottom: 12,
+  },
+  pdfName: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 8,
+  },
+  pdfSize: {
+    fontSize: 14,
+    color: "#666",
   },
   form: {
     width: "100%",

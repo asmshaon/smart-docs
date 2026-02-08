@@ -21,7 +21,6 @@ class LocalStorageService {
         await FileSystem.makeDirectoryAsync(this.documentsDir, { intermediates: true });
       }
     } catch (error) {
-      console.error('Failed to initialize documents directory:', error);
     }
   }
 

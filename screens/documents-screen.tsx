@@ -210,10 +210,17 @@ export function DocumentsScreen() {
               onPress={() => router.push(`/document/${item.id}`)}
               onLongPress={() => handleDelete(item.id)}
             >
-              <Image
-                source={{ uri: item.file_url }}
-                style={styles.documentThumbnail}
-              />
+              {item.file_type === "pdf" ? (
+                <View style={styles.documentThumbnail}>
+                  <Text style={styles.pdfThumbnailIcon}>📄</Text>
+                  <Text style={styles.pdfThumbnailText}>PDF</Text>
+                </View>
+              ) : (
+                <Image
+                  source={{ uri: item.file_url }}
+                  style={styles.documentThumbnail}
+                />
+              )}
               <View style={styles.documentInfo}>
                 <Text style={styles.documentTitle} numberOfLines={1}>
                   {item.title}
@@ -340,6 +347,17 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 8,
     backgroundColor: "#f5f5f5",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  pdfThumbnailIcon: {
+    fontSize: 36,
+    marginBottom: 4,
+  },
+  pdfThumbnailText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: AppTheme.colors.primary,
   },
   documentInfo: {
     flex: 1,
