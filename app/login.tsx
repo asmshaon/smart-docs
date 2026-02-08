@@ -1,3 +1,3 @@
-import { LoginScreen } from '@/screens';
+import { LoginScreen } from "@/screens";
 
 export default LoginScreen;

@@ -9,7 +9,7 @@ import type { PinCode, PinState } from '@/types/pin';
 interface PinStore extends PinState {
   // Actions
   checkPinStatus: () => Promise<void>;
-  verifyPin: (pin: string) => Promise<{ success: boolean; error: string | null }>;
+  verifyPin: (pin: string, userId: string) => Promise<{ success: boolean; error: string | null }>;
   enablePin: (pin: string, userId: string) => Promise<{ error: string | null }>;
   disablePin: () => Promise<{ error: string | null }>;
   changePin: (oldPin: string, newPin: string, userId: string) => Promise<{ error: string | null }>;
@@ -59,7 +59,7 @@ export const usePinStore = create<PinStore>((set) => ({
 
     if (result.error === null) {
       await pinService.isPinEnabled(); // Refresh status
-      set({ isEnabled: true });
+      set({ isEnabled: true, isVerified: true });
     }
 
     return result;

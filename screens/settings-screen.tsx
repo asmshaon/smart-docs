@@ -2,7 +2,7 @@
  * Settings Screen - App settings including PIN lock configuration
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,12 +11,18 @@ import { ThemedView } from '@/components/themed-view';
 import { usePinStore } from '@/store/pin-store';
 import { useAuthStore } from '@/store/auth-store';
 import { ThemedSwitch } from '@/components/themed-switch';
+import { PinEntryModal } from '@/components/pin-entry-modal';
+
+type ModalMode = 'enable' | 'disable';
 
 export function SettingsScreen() {
   const router = useRouter();
-  const { isEnabled, checkPinStatus, disablePin } = usePinStore();
-  const { signOut } = useAuthStore();
+  const { isEnabled, checkPinStatus, disablePin, enablePin, verifyPin } = usePinStore();
+  const { signOut, user } = useAuthStore();
   const [loading, setLoading] = useState(true);
+  const [pinModalVisible, setPinModalVisible] = useState(false);
+  const [pinModalMode, setPinModalMode] = useState<ModalMode>('enable');
+  const pinModalModeRef = useRef<ModalMode>('enable');
 
   useEffect(() => {
     const loadPinStatus = async () => {
@@ -27,31 +33,71 @@ export function SettingsScreen() {
     loadPinStatus();
   }, [checkPinStatus]);
 
-  const handlePinToggle = async (value: boolean) => {
+  const handlePinToggle = useCallback(async (value: boolean) => {
     if (value) {
-      // Enable PIN - navigate to setup screen
-      router.push('/pin-setup');
+      // Enable PIN - show modal
+      pinModalModeRef.current = 'enable';
+      setPinModalMode('enable');
+      setPinModalVisible(true);
     } else {
-      // Disable PIN - require verification
-      Alert.alert(
-        'Disable PIN Lock',
-        'Enter your current PIN to disable.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Enter PIN',
-            onPress: () => router.push('/pin-entry?mode=disable'),
-          },
-        ]
-      );
+      // Disable PIN - show modal for verification
+      pinModalModeRef.current = 'disable';
+      setPinModalMode('disable');
+      setPinModalVisible(true);
     }
-  };
+  }, []);
 
-  const handleChangePin = () => {
+  const handleModalClose = useCallback(() => {
+    setPinModalVisible(false);
+  }, []);
+
+  const handleModalSuccess = useCallback(async (pin: string) => {
+    const mode = pinModalModeRef.current;
+
+    try {
+      if (mode === 'enable' && user?.id) {
+        // Enable PIN
+        const result = await enablePin(pin, user.id);
+        if (result.error) {
+          Alert.alert('Error', result.error);
+          setPinModalVisible(false);
+        } else {
+          Alert.alert('Success', 'PIN lock has been enabled.');
+          await checkPinStatus();
+          setPinModalVisible(false);
+        }
+      } else if (mode === 'disable' && user?.id) {
+        // Verify PIN first, then disable
+        const verifyResult = await verifyPin(pin, user.id);
+        if (verifyResult.success) {
+          const disableResult = await disablePin();
+          if (disableResult.error) {
+            Alert.alert('Error', disableResult.error);
+          } else {
+            Alert.alert('Success', 'PIN lock has been disabled.');
+            await checkPinStatus();
+          }
+          setPinModalVisible(false);
+        } else {
+          Alert.alert('Error', verifyResult.error || 'Incorrect PIN');
+          // Don't close modal - let user retry
+        }
+      }
+    } catch (error) {
+      Alert.alert('Error', 'An unexpected error occurred.');
+      setPinModalVisible(false);
+    }
+  }, [user, enablePin, verifyPin, disablePin, checkPinStatus]);
+
+  const handleModalError = useCallback((error: string) => {
+    // Error is handled within the modal
+  }, []);
+
+  const handleChangePin = useCallback(() => {
     router.push('/pin-entry?mode=change');
-  };
+  }, [router]);
 
-  const handleSignOut = async () => {
+  const handleSignOut = useCallback(async () => {
     Alert.alert(
       'Sign Out',
       'Are you sure you want to sign out?',
@@ -68,7 +114,11 @@ export function SettingsScreen() {
         },
       ]
     );
-  };
+  }, [router, signOut]);
+
+  const handleBack = useCallback(() => {
+    router.back();
+  }, [router]);
 
   if (loading) {
     return (
@@ -82,7 +132,7 @@ export function SettingsScreen() {
     <ThemedView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <Ionicons name="chevron-back" size={24} color="#111827" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Settings</Text>
@@ -145,6 +195,15 @@ export function SettingsScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* PIN Entry Modal */}
+      <PinEntryModal
+        visible={pinModalVisible}
+        mode={pinModalMode}
+        onClose={handleModalClose}
+        onSuccess={handleModalSuccess}
+        onError={handleModalError}
+      />
     </ThemedView>
   );
 }

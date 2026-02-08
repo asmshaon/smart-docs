@@ -29,7 +29,6 @@ export const pinService: PinService = {
       const enabled = await SecureStore.getItemAsync(KEYS.ENABLED);
       return enabled === 'true';
     } catch (error) {
-      console.error('Error checking PIN status:', error);
       return false;
     }
   },
@@ -57,7 +56,6 @@ export const pinService: PinService = {
 
       return { error: null };
     } catch (error) {
-      console.error('Error enabling PIN:', error);
       return { error: 'Failed to enable PIN lock' };
     }
   },
@@ -74,7 +72,6 @@ export const pinService: PinService = {
 
       return { error: null };
     } catch (error) {
-      console.error('Error disabling PIN:', error);
       return { error: 'Failed to disable PIN lock' };
     }
   },
@@ -121,7 +118,6 @@ export const pinService: PinService = {
 
       return { success: false, error: `Incorrect PIN. ${attempts} ${attempts === 1 ? 'attempt' : 'attempts'} remaining.` };
     } catch (error) {
-      console.error('Error verifying PIN:', error);
       return { success: false, error: 'Failed to verify PIN' };
     }
   },
@@ -152,7 +148,6 @@ export const pinService: PinService = {
 
       return { error: null };
     } catch (error) {
-      console.error('Error changing PIN:', error);
       return { error: 'Failed to change PIN' };
     }
   },
@@ -166,7 +161,6 @@ export const pinService: PinService = {
       const attempts = attemptsStr ? parseInt(attemptsStr, 10) : 0;
       return Math.max(0, MAX_ATTEMPTS - attempts);
     } catch (error) {
-      console.error('Error getting attempts:', error);
       return MAX_ATTEMPTS;
     }
   },
@@ -179,7 +173,6 @@ export const pinService: PinService = {
       await SecureStore.setItemAsync(KEYS.ATTEMPTS, '0');
       await SecureStore.deleteItemAsync(KEYS.LOCKOUT_UNTIL);
     } catch (error) {
-      console.error('Error resetting attempts:', error);
     }
   },
 
@@ -201,7 +194,6 @@ export const pinService: PinService = {
         await SecureStore.setItemAsync(KEYS.LOCKOUT_UNTIL, lockoutUntil.toString());
       }
     } catch (error) {
-      console.error('Error incrementing attempts:', error);
     }
   },
 
@@ -215,7 +207,6 @@ export const pinService: PinService = {
       await SecureStore.deleteItemAsync(KEYS.ATTEMPTS);
       await SecureStore.deleteItemAsync(KEYS.LOCKOUT_UNTIL);
     } catch (error) {
-      console.error('Error clearing PIN data:', error);
     }
   },
 };

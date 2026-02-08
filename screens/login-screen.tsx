@@ -57,7 +57,6 @@ export function LoginScreen() {
         path: "/auth",
       });
 
-      console.log("Redirect URL:", redirectUrl);
 
       // IMPORTANT: Make sure this URL is added to your Supabase Redirect URLs!
       // Supabase Dashboard > Authentication > URL Configuration
@@ -71,7 +70,6 @@ export function LoginScreen() {
       });
 
       if (error) {
-        console.error("OAuth error:", error);
         Alert.alert("Google Sign-In Failed", error.message);
         setLoading(false);
         return;
@@ -83,7 +81,6 @@ export function LoginScreen() {
         return;
       }
 
-      console.log("Opening OAuth URL:", data.url);
 
       // Open the auth session
       const result = await WebBrowser.openAuthSessionAsync(
@@ -91,12 +88,10 @@ export function LoginScreen() {
         redirectUrl,
       );
 
-      console.log("WebBrowser result type:", result.type);
 
       if (result.type === "success") {
         // Check if URL contains tokens
         const resultUrl = (result as any).url;
-        console.log("Result URL:", resultUrl);
 
         if (resultUrl && resultUrl.includes("access_token")) {
           // Parse tokens from URL hash fragment
@@ -106,8 +101,6 @@ export function LoginScreen() {
           const accessToken = params.get("access_token");
           const refreshToken = params.get("refresh_token");
 
-          console.log("Access token:", accessToken ? "Found" : "Not found");
-          console.log("Refresh token:", refreshToken ? "Found" : "Not found");
 
           if (accessToken) {
             // Set the session with Supabase
@@ -117,33 +110,27 @@ export function LoginScreen() {
             });
 
             if (sessionError) {
-              console.error("Session error:", sessionError);
               Alert.alert("Google Sign-In Failed", sessionError.message);
               setLoading(false);
               return;
             }
 
-            console.log("Session set successfully");
             setLoading(false);
             return;
           }
         }
 
         // If no direct tokens, the auth.tsx screen should handle it via deep link
-        console.log("Waiting for deep link callback...");
         setTimeout(() => {
           setLoading(false);
         }, 3000);
       } else if (result.type === "cancel") {
-        console.log("User cancelled sign-in");
         setLoading(false);
       } else {
-        console.log("Auth result type:", result.type);
         Alert.alert("Google Sign-In Failed", "Unable to complete sign-in");
         setLoading(false);
       }
     } catch (err) {
-      console.error("Auth session error:", err);
       Alert.alert("Google Sign-In Failed", "An unexpected error occurred");
       setLoading(false);
     }

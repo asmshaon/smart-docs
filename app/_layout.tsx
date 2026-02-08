@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useAuthStore } from '@/store/auth-store';
@@ -8,6 +8,8 @@ export default function RootLayout() {
   const { user, loading, initialize } = useAuthStore();
   const { isEnabled, isVerified, checkPinStatus } = usePinStore();
   const router = useRouter();
+  const hasInitialized = useRef(false);
+  const lastUserRef = useRef<string | null>(null);
 
   const initAuth = useCallback(async () => {
     await initialize();
@@ -16,6 +18,15 @@ export default function RootLayout() {
   useEffect(() => {
     initAuth();
   }, [initAuth]);
+
+  // Reset initialization flag when user changes (login/logout)
+  useEffect(() => {
+    const currentUserId = user?.id ?? null;
+    if (currentUserId !== lastUserRef.current) {
+      lastUserRef.current = currentUserId;
+      hasInitialized.current = false;
+    }
+  }, [user]);
 
   // Main navigation logic
   useEffect(() => {
@@ -30,6 +41,11 @@ export default function RootLayout() {
       // User is authenticated, check PIN status
       await checkPinStatus();
 
+      // Only navigate once per user session, not on state changes
+      if (hasInitialized.current) {
+        return;
+      }
+
       if (isEnabled && !isVerified) {
         // PIN is enabled but not verified - go to PIN entry
         router.replace('/pin-entry' as any);
@@ -37,6 +53,8 @@ export default function RootLayout() {
         // Either PIN disabled or already verified - go to documents
         router.replace('/documents');
       }
+
+      hasInitialized.current = true;
     };
 
     navigateUser();

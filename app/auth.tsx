@@ -12,12 +12,10 @@ export default function AuthCallbackScreen() {
     const handleOAuthCallback = async () => {
       try {
         if (!url) {
-          console.log('No URL found');
           router.replace('/login');
           return;
         }
 
-        console.log('OAuth callback URL:', url);
 
         // Parse the URL to extract params
         const { queryParams } = Linking.parse(url);
@@ -27,13 +25,11 @@ export default function AuthCallbackScreen() {
         const errorDescription = queryParams?.error_description as string;
 
         if (error) {
-          console.error('OAuth error:', error, errorDescription);
           router.replace('/login');
           return;
         }
 
         if (accessToken) {
-          console.log('Setting session with access token');
           // Complete the session with Supabase
           const { error: sessionError } = await supabase.auth.setSession({
             access_token: accessToken,
@@ -41,12 +37,10 @@ export default function AuthCallbackScreen() {
           });
 
           if (sessionError) {
-            console.error('Session error:', sessionError);
             router.replace('/login');
             return;
           }
 
-          console.log('Session set successfully');
           // Session is now set, navigate to documents
           setTimeout(() => {
             router.replace('/documents');
@@ -57,12 +51,10 @@ export default function AuthCallbackScreen() {
           if (session) {
             router.replace('/documents');
           } else {
-            console.log('No access token in URL');
             router.replace('/login');
           }
         }
       } catch (error) {
-        console.error('OAuth callback error:', error);
         router.replace('/login');
       }
     };
